@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Para Mañana — Planeador Escolar</title>
+
+<!-- Configuración para instalar como app en iPhone (Safari > Compartir > Añadir a inicio) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Para Mañana">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#4B2E63">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg: #FFFFFF;
+    --bg-soft: #FBEEF8;
+    --paper: #FFFFFF;
+    --paper-dim: #F6E4F3;
+    --chalk: #3B2145;
+    --chalk-dim: #A87CB0;
+    --lunes: #FF6F91;
+    --martes: #FFB347;
+    --miercoles: #4FBF8F;
+    --jueves: #4FA6E0;
+    --viernes: #B285F0;
+    --danger: #E05B4F;
+    --radius: 20px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:
+      radial-gradient(900px 500px at 100% 0%, #FFE3F0 0%, transparent 60%),
+      radial-gradient(900px 500px at 0% 100%, #F0E3FF 0%, transparent 60%),
+      var(--bg);
+    color: var(--chalk);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+  .wrap{ max-width: 560px; margin: 0 auto; padding: 0 18px; }
+
+  header{
+    padding: max(24px, env(safe-area-inset-top)) 18px 10px;
+    text-align:center;
+  }
+  header h1{
+    font-family:'Kalam', cursive;
+    font-size: 2rem;
+    margin: 4px 0 2px;
+    letter-spacing: 0.5px;
+  }
+  header p{
+    margin:0; color: var(--chalk-dim); font-size: 0.9rem;
+  }
+
+  /* HERO: tarjeta de "para mañana" */
+  .hero{
+    background: var(--paper);
+    color: #3B2145;
+    border-radius: var(--radius);
+    padding: 20px 20px 16px;
+    margin: 14px 0 18px;
+    box-shadow: 0 14px 30px rgba(178,90,180,0.18);
+    border: 1px solid #F6E0F0;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute; left:0; top:0; bottom:0; width:10px;
+    background: var(--accent, var(--lunes));
+  }
+  .hero-label{
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.5px;
+    font-weight: 800; color: #8A5C93;
+  }
+  .hero-title{
+    font-family:'Kalam', cursive;
+    font-size: 1.7rem;
+    margin: 2px 0 12px;
+    color: #3B2145;
+  }
+  .hero-empty{
+    font-size: 0.95rem; color:#8A5C93; padding: 6px 0 4px;
+  }
+
+  .task-row{
+    display:flex; align-items:flex-start; gap:10px;
+    padding: 9px 2px; border-bottom: 1px dashed #F0D9E8;
+  }
+  .task-row:last-child{ border-bottom:none; }
+  .check{
+    width: 24px; height:24px; min-width:24px; border-radius:7px;
+    border: 2px solid var(--accent, var(--lunes));
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; margin-top:1px; background:transparent;
+  }
+  .check svg{ width:15px; height:15px; opacity:0; transition: opacity .15s; }
+  .check.done{ background: var(--accent, var(--lunes)); }
+  .check.done svg{ opacity:1; }
+  .task-text{ flex:1; font-size: 0.98rem; line-height:1.35; padding-top:2px; }
+  .task-text.done{ text-decoration: line-through; color:#B79AC0; }
+  .task-del{
+    background:none; border:none; color:#C79ECF; font-size:1.1rem; cursor:pointer;
+    padding:2px 4px; line-height:1;
+  }
+  .add-row{ display:flex; gap:8px; margin-top: 10px; }
+  .add-row input{
+    flex:1; border:1px solid #E8C8DC; background:#fff; border-radius:10px;
+    padding: 9px 12px; font-family:'Nunito',sans-serif; font-size:0.92rem;
+  }
+  .add-row button{
+    background:#3B2145; color:#fff; border:none; border-radius:10px;
+    padding: 0 16px; font-weight:700; cursor:pointer;
+  }
+
+  /* Botón subir captura */
+  .actions{ display:flex; gap:10px; margin: 4px 0 22px; }
+  .btn{
+    flex:1; border:none; border-radius:14px; padding: 13px 10px;
+    font-family:'Nunito',sans-serif; font-weight:800; font-size:0.92rem;
+    cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn-primary{ background: linear-gradient(135deg, #FF6F91, #B285F0); color:#fff; box-shadow: 0 8px 18px rgba(178,90,180,0.28); }
+  .btn-ghost{ background: #FBEEF8; color: var(--chalk); border:1px solid #F0D2EC; }
+
+  /* Semana */
+  .week-title{
+    font-family:'Kalam', cursive; font-size:1.25rem; margin: 6px 4px 10px;
+    color: var(--chalk);
+  }
+  .day-card{
+    background: var(--bg-soft);
+    border: 1px solid #F1DCEE;
+    border-radius: 16px;
+    margin-bottom: 10px;
+    overflow:hidden;
+  }
+  .day-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 12px 14px; cursor:pointer;
+  }
+  .day-head-left{ display:flex; align-items:center; gap:10px; }
+  .day-dot{ width:11px; height:11px; border-radius:50%; background: var(--accent); }
+  .day-name{ font-weight:800; font-size:0.98rem; }
+  .day-count{ font-size:0.78rem; color: var(--chalk-dim); }
+  .day-chevron{ transition: transform .2s; color: var(--chalk-dim); }
+  .day-chevron.open{ transform: rotate(180deg); }
+  .day-body{ display:none; padding: 0 14px 14px; }
+  .day-body.open{ display:block; }
+  .day-body .task-row{ border-bottom-color: #F1DCEE; }
+  .day-body .task-text.done{ color: #C79ECF; }
+  .day-body .add-row input{ background: #fff; border-color: #E8C8DC; color:var(--chalk); }
+  .day-body .add-row input::placeholder{ color: var(--chalk-dim); }
+  .day-body .add-row button{ background: var(--chalk); color:#fff; }
+
+  footer{ text-align:center; margin-top: 26px; }
+  .link-btn{
+    background:none; border:none; color: var(--chalk-dim); font-size:0.82rem;
+    text-decoration: underline; cursor:pointer; padding: 8px;
+  }
+
+  /* Modal */
+  .modal-bg{
+    position:fixed; inset:0; background: rgba(75,46,99,0.55);
+    display:none; align-items:flex-end; justify-content:center; z-index:50;
+  }
+  .modal-bg.open{ display:flex; }
+  .modal{
+    background: var(--paper); color:#3B2145; width:100%; max-width:560px;
+    border-radius: 22px 22px 0 0; max-height:88vh; overflow-y:auto;
+    padding: 20px 18px max(20px, env(safe-area-inset-bottom));
+  }
+  .modal h2{ font-family:'Kalam',cursive; margin:0 0 4px; font-size:1.4rem; }
+  .modal p.sub{ margin:0 0 14px; color:#8A5C93; font-size:0.85rem; }
+  .modal-day{ margin-bottom: 14px; }
+  .modal-day h3{ font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; margin:0 0 6px; }
+  .modal-task{ display:flex; gap:6px; margin-bottom:6px; }
+  .modal-task input{
+    flex:1; border:1px solid #E8C8DC; border-radius:8px; padding:7px 10px; font-size:0.88rem;
+    font-family:'Nunito',sans-serif; background:#fff;
+  }
+  .modal-task button{ background:none; border:none; color:#C79ECF; font-size:1.1rem; cursor:pointer; }
+  .modal-add-mini{ background:none; border:1px dashed #DCA8CE; border-radius:8px; padding:6px 10px; font-size:0.8rem; color:#8A5C93; cursor:pointer; }
+  .modal-buttons{ display:flex; gap:10px; margin-top:16px; }
+  .modal-buttons button{ flex:1; border:none; border-radius:12px; padding:12px; font-weight:800; cursor:pointer; }
+  .btn-cancel{ background:#F5DCEC; color:#8A5C93; }
+  .btn-save{ background: linear-gradient(135deg, #FF6F91, #B285F0); color:#fff; }
+
+  .status-msg{ text-align:center; font-size:0.85rem; padding: 10px; color: var(--chalk-dim); }
+  .spinner{
+    width:18px; height:18px; border:3px solid rgba(0,0,0,0.15); border-top-color:#3B2145;
+    border-radius:50%; animation: spin 0.8s linear infinite; display:inline-block;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  input[type=file]{ display:none; }
+
+  .install-info{
+    background: var(--bg-soft); border:1px solid #F1DCEE;
+    border-radius:14px; padding:14px 16px; font-size:0.85rem; color: var(--chalk-dim);
+    line-height:1.5; margin-top: 8px; display:none;
+  }
+  .install-info.open{ display:block; }
+  .install-info b{ color: var(--chalk); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>🎒 Para Mañana</h1>
+    <p id="dateLine"></p>
+  </header>
+
+  <div class="hero" id="hero">
+    <div class="hero-label" id="heroLabel">HOY</div>
+    <div class="hero-title" id="heroTitle">Cargando…</div>
+    <div id="heroTasks"></div>
+    <div class="add-row" id="heroAddRow" style="display:none;">
+      <input type="text" id="heroInput" placeholder="Agregar algo que falta…">
+      <button onclick="addHeroTask()">+</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" onclick="openPasteModal()">📋 Pegar lista de Claude</button>
+    <button class="btn btn-ghost" onclick="toggleInstallInfo()">📱 Instalar</button>
+  </div>
+
+  <div class="install-info" id="pasteHelp">
+    <b>Cómo cargar la semana:</b> abre la app de Claude en tu iPhone → envía la foto de la circular con el mensaje de abajo → copia toda la respuesta → vuelve aquí, toca "Pegar lista de Claude" y pégala.
+    <div id="promptBox" style="margin-top:10px; background:#fff; border:1px solid #E8C8DC; border-radius:10px; padding:10px 12px; font-size:0.78rem; color:#3B2145; white-space:pre-wrap;"></div>
+    <button class="modal-add-mini" style="margin-top:8px;" onclick="copyPrompt()">📎 Copiar mensaje para Claude</button>
+  </div>
+
+  <div class="install-info" id="installInfo">
+    En iPhone: abre esta página en <b>Safari</b>, toca el botón <b>Compartir</b> (el cuadro con la flecha) y elige <b>"Añadir a pantalla de inicio"</b>. Así queda como una app con su propio ícono, sin la barra del navegador.
+  </div>
+
+  <div id="uploadStatus"></div>
+
+  <div class="week-title">Semana completa</div>
+  <div id="weekList"></div>
+
+  <footer>
+    <button class="link-btn" onclick="clearWeek()">🗑️ Limpiar toda la semana</button>
+  </footer>
+</div>
+
+<!-- Modal de revisión tras subir la captura -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>Revisa lo que encontré</h2>
+    <p class="sub">Edita, borra o agrega antes de guardar. Se reemplazarán las tareas de los días que aparezcan aquí.</p>
+    <div id="modalDays"></div>
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveReviewed()">Guardar en la semana</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para pegar el texto que responde Claude -->
+<div class="modal-bg" id="pasteModalBg">
+  <div class="modal">
+    <h2>Pega la respuesta de Claude</h2>
+    <p class="sub">Pega aquí el texto completo que Claude te devolvió sobre la foto de la circular.</p>
+    <textarea id="pasteArea" rows="10" style="width:100%; border:1px solid #E8C8DC; border-radius:10px; padding:10px 12px; font-family:'Nunito',sans-serif; font-size:0.9rem; background:#fff; color:#3B2145;" placeholder="LUNES: enviar plastilina; cuaderno de matemáticas&#10;MARTES: traje de educación física&#10;..."></textarea>
+    <div id="pasteError" style="color:#E05B4F; font-size:0.82rem; margin-top:6px;"></div>
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="closePasteModal()">Cancelar</button>
+      <button class="btn-save" onclick="analyzePaste()">Organizar semana</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAY_NAMES = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+const DAY_LABELS = {lunes:'Lunes', martes:'Martes', miercoles:'Miércoles', jueves:'Jueves', viernes:'Viernes'};
+const SCHOOL_DAYS = ['lunes','martes','miercoles','jueves','viernes'];
+const DAY_COLORS = {lunes:'var(--lunes)', martes:'var(--martes)', miercoles:'var(--miercoles)', jueves:'var(--jueves)', viernes:'var(--viernes)'};
+
+const STORAGE_KEY = 'paraMananaPlanner';
+let data = loadData();
+let openDay = null;
+let reviewDraft = null;
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){ console.error('No se pudo leer el almacenamiento', e); }
+  const fresh = {};
+  SCHOOL_DAYS.forEach(d => fresh[d] = []);
+  return fresh;
+}
+function saveData(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  catch(e){ console.error('No se pudo guardar', e); }
+}
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+function todayIndex(){ return new Date().getDay(); }
+function tomorrowDayName(){
+  const t = (todayIndex()+1)%7;
+  const name = DAY_NAMES[t];
+  return SCHOOL_DAYS.includes(name) ? name : null;
+}
+
+function render(){
+  renderDateLine();
+  renderHero();
+  renderWeek();
+}
+
+function renderDateLine(){
+  const opts = { weekday:'long', day:'numeric', month:'long' };
+  const txt = new Date().toLocaleDateString('es-CO', opts);
+  document.getElementById('dateLine').textContent = txt.charAt(0).toUpperCase()+txt.slice(1);
+}
+
+function renderHero(){
+  const hero = document.getElementById('hero');
+  const target = tomorrowDayName();
+  const label = document.getElementById('heroLabel');
+  const title = document.getElementById('heroTitle');
+  const tasksEl = document.getElementById('heroTasks');
+  const addRow = document.getElementById('heroAddRow');
+  tasksEl.innerHTML = '';
+
+  if(!target){
+    hero.style.setProperty('--accent', 'var(--viernes)');
+    label.textContent = 'MAÑANA';
+    title.textContent = 'No hay clases — ¡a descansar! 🎉';
+    addRow.style.display = 'none';
+    return;
+  }
+
+  hero.style.setProperty('--accent', DAY_COLORS[target]);
+  label.textContent = 'PARA MAÑANA';
+  title.textContent = DAY_LABELS[target];
+  addRow.style.display = 'flex';
+
+  const tasks = data[target] || [];
+  if(tasks.length === 0){
+    tasksEl.innerHTML = '<div class="hero-empty">Aún no hay tareas cargadas para mañana. Sube la captura del colegio o agrégalas manualmente. ⬇️</div>';
+    return;
+  }
+  tasks.forEach(t => {
+    tasksEl.appendChild(buildTaskRow(target, t, true));
+  });
+}
+
+function buildTaskRow(day, task, inHero){
+  const row = document.createElement('div');
+  row.className = 'task-row';
+  const check = document.createElement('div');
+  check.className = 'check' + (task.done ? ' done' : '');
+  check.style.setProperty('--accent', DAY_COLORS[day]);
+  check.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12 9 18 20 6"/></svg>';
+  check.onclick = () => toggleTask(day, task.id);
+
+  const text = document.createElement('div');
+  text.className = 'task-text' + (task.done ? ' done' : '');
+  text.textContent = task.text;
+
+  const del = document.createElement('button');
+  del.className = 'task-del';
+  del.textContent = '✕';
+  del.onclick = () => deleteTask(day, task.id);
+
+  row.appendChild(check);
+  row.appendChild(text);
+  row.appendChild(del);
+  return row;
+}
+
+function toggleTask(day, id){
+  const t = data[day].find(x => x.id === id);
+  if(t){ t.done = !t.done; saveData(); render(); }
+}
+function deleteTask(day, id){
+  data[day] = data[day].filter(x => x.id !== id);
+  saveData(); render();
+}
+function addHeroTask(){
+  const target = tomorrowDayName();
+  if(!target) return;
+  const input = document.getElementById('heroInput');
+  const val = input.value.trim();
+  if(!val) return;
+  data[target] = data[target] || [];
+  data[target].push({id: uid(), text: val, done:false});
+  input.value = '';
+  saveData(); render();
+}
+
+function renderWeek(){
+  const wrap = document.getElementById('weekList');
+  wrap.innerHTML = '';
+  SCHOOL_DAYS.forEach(day => {
+    const tasks = data[day] || [];
+    const doneCount = tasks.filter(t=>t.done).length;
+    const card = document.createElement('div');
+    card.className = 'day-card';
+
+    const head = document.createElement('div');
+    head.className = 'day-head';
+    head.onclick = () => { openDay = (openDay===day) ? null : day; renderWeek(); };
+    head.innerHTML = `
+      <div class="day-head-left">
+        <div class="day-dot" style="background:${DAY_COLORS[day]}"></div>
+        <div>
+          <div class="day-name">${DAY_LABELS[day]}</div>
+          <div class="day-count">${tasks.length ? doneCount+' de '+tasks.length+' listas' : 'Sin tareas'}</div>
+        </div>
+      </div>
+      <div class="day-chevron ${openDay===day?'open':''}">▾</div>
+    `;
+    card.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'day-body' + (openDay===day ? ' open' : '');
+    tasks.forEach(t => body.appendChild(buildTaskRow(day, t)));
+
+    const addRow = document.createElement('div');
+    addRow.className = 'add-row';
+    const input = document.createElement('input');
+    input.placeholder = 'Agregar tarea…';
+    input.onkeydown = (e) => { if(e.key==='Enter'){ addManual(day, input); } };
+    const btn = document.createElement('button');
+    btn.textContent = '+';
+    btn.onclick = () => addManual(day, input);
+    addRow.appendChild(input); addRow.appendChild(btn);
+    body.appendChild(addRow);
+
+    card.appendChild(body);
+    wrap.appendChild(card);
+  });
+}
+function addManual(day, input){
+  const val = input.value.trim();
+  if(!val) return;
+  data[day] = data[day] || [];
+  data[day].push({id: uid(), text: val, done:false});
+  input.value = '';
+  saveData(); render();
+}
+
+function clearWeek(){
+  if(!confirm('¿Borrar todas las tareas de la semana?')) return;
+  SCHOOL_DAYS.forEach(d => data[d] = []);
+  saveData(); render();
+}
+
+function toggleInstallInfo(){
+  document.getElementById('installInfo').classList.toggle('open');
+}
+
+/* ---------- Pegar texto que Claude devolvió sobre la foto ---------- */
+const CLAUDE_PROMPT = "Lee esta circular o agenda del colegio y organiza las tareas por día para prepararlas la noche anterior. Responde SOLO con este formato, un día por línea, sin texto extra ni explicaciones:\nLUNES: tarea 1; tarea 2\nMARTES: tarea 1\nMIERCOLES: tarea 1; tarea 2\nJUEVES: tarea 1\nVIERNES: tarea 1\nSi un día no tiene tareas, deja la línea con el nombre del día y dos puntos, sin nada después.";
+
+document.getElementById('promptBox').textContent = CLAUDE_PROMPT;
+
+function copyPrompt(){
+  navigator.clipboard.writeText(CLAUDE_PROMPT).then(() => {
+    const btn = event.target;
+    const original = btn.textContent;
+    btn.textContent = '✓ Copiado';
+    setTimeout(() => { btn.textContent = original; }, 1500);
+  }).catch(() => alert('No pude copiar automáticamente. Selecciona el texto de arriba manualmente.'));
+}
+
+function openPasteModal(){
+  document.getElementById('pasteArea').value = '';
+  document.getElementById('pasteError').textContent = '';
+  document.getElementById('pasteModalBg').classList.add('open');
+}
+function closePasteModal(){
+  document.getElementById('pasteModalBg').classList.remove('open');
+}
+
+function normalizeWord(s){
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+}
+const DAY_ALIASES = { lunes:'lunes', martes:'martes', miercoles:'miercoles', jueves:'jueves', viernes:'viernes' };
+
+function parsePastedText(text){
+  const result = {}; SCHOOL_DAYS.forEach(d => result[d] = []);
+  const lines = text.split(/\n+/);
+  let currentDay = null;
+  let foundAny = false;
+
+  lines.forEach(rawLine => {
+    const line = rawLine.trim();
+    if(!line) return;
+    const match = line.match(/^([A-Za-zÁÉÍÓÚáéíóúñÑ]+)\s*:\s*(.*)$/);
+    if(match){
+      const key = normalizeWord(match[1]);
+      if(DAY_ALIASES[key]){
+        currentDay = DAY_ALIASES[key];
+        foundAny = true;
+        const rest = match[2].trim();
+        if(rest){
+          rest.split(';').map(s => s.trim()).filter(Boolean).forEach(t => result[currentDay].push(t));
+        }
+        return;
+      }
+    }
+    if(currentDay){
+      const clean = line.replace(/^[-•*]\s*/, '');
+      clean.split(';').map(s => s.trim()).filter(Boolean).forEach(t => result[currentDay].push(t));
+    }
+  });
+
+  return foundAny ? result : null;
+}
+
+function analyzePaste(){
+  const text = document.getElementById('pasteArea').value;
+  const errorEl = document.getElementById('pasteError');
+  const parsed = parsePastedText(text);
+  if(!parsed){
+    errorEl.textContent = 'No reconocí ningún día (Lunes, Martes...) en el texto. Revisa que empiece cada línea con el nombre del día seguido de dos puntos.';
+    return;
+  }
+  reviewDraft = {};
+  SCHOOL_DAYS.forEach(d => {
+    reviewDraft[d] = parsed[d].map(text => ({id: uid(), text}));
+  });
+  closePasteModal();
+  openReviewModal();
+}
+
+function openReviewModal(){
+  const wrap = document.getElementById('modalDays');
+  wrap.innerHTML = '';
+  SCHOOL_DAYS.forEach(day => {
+    const section = document.createElement('div');
+    section.className = 'modal-day';
+    const h = document.createElement('h3');
+    h.textContent = DAY_LABELS[day];
+    section.appendChild(h);
+    const list = document.createElement('div');
+    list.id = 'modal-list-'+day;
+    (reviewDraft[day] || []).forEach(t => list.appendChild(buildModalTaskRow(day, t)));
+    section.appendChild(list);
+    const addBtn = document.createElement('button');
+    addBtn.className = 'modal-add-mini';
+    addBtn.textContent = '+ agregar tarea';
+    addBtn.onclick = () => {
+      const t = {id: uid(), text:''};
+      reviewDraft[day].push(t);
+      list.appendChild(buildModalTaskRow(day, t, true));
+    };
+    section.appendChild(addBtn);
+    wrap.appendChild(section);
+  });
+  document.getElementById('modalBg').classList.add('open');
+}
+function buildModalTaskRow(day, task, autofocus){
+  const row = document.createElement('div');
+  row.className = 'modal-task';
+  const input = document.createElement('input');
+  input.value = task.text;
+  input.placeholder = 'Escribe la tarea…';
+  input.oninput = () => { task.text = input.value; };
+  const del = document.createElement('button');
+  del.textContent = '✕';
+  del.onclick = () => {
+    reviewDraft[day] = reviewDraft[day].filter(t => t.id !== task.id);
+    row.remove();
+  };
+  row.appendChild(input); row.appendChild(del);
+  if(autofocus) setTimeout(()=>input.focus(), 50);
+  return row;
+}
+function closeModal(){
+  document.getElementById('modalBg').classList.remove('open');
+  reviewDraft = null;
+}
+function saveReviewed(){
+  SCHOOL_DAYS.forEach(day => {
+    const cleaned = (reviewDraft[day] || [])
+      .map(t => ({id: t.id, text: (t.text||'').trim(), done:false}))
+      .filter(t => t.text.length > 0);
+    data[day] = cleaned;
+  });
+  saveData();
+  closeModal();
+  render();
+}
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "Para Mañana - Planeador Escolar",
+  "short_name": "Para Mañana",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1E382C",
+  "theme_color": "#1E382C",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
